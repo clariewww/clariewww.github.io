@@ -74,7 +74,6 @@ dialog{background:#090b12;max-width:100%;overflow:auto}dialog a{font-family:'Tim
 .page>*{transform:translateY(var(--lift,0px))}
 .rail{background:linear-gradient(#06070b 12%,#06070bea 60%,transparent)}
 @media(max-width:760px){
- #encore a:first-of-type{background:#06070bba;padding:5px}
  .page h2{margin-bottom:61vw}
 }
 #opus-zero .bottom{justify-content:flex-end;text-transform:uppercase}

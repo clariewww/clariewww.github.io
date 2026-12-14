@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Clarie Wei — Research, Visualization & Music</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<main id="prelude"><div class="opening"><div id="opus-zero" aria-label="Piano key orbit">
+<style>
+#opus-zero{position:sticky;top:0;isolation:isolate;height:100svh;min-height:360px;background:#06070b;color:#f9f7ef;overflow:hidden;font:12px 'Helvetica Neue',Arial,sans-serif;user-select:none;--fire:#ff592c}
+#opus-zero button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;letter-spacing:inherit}
+#opus-zero .stage{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;-webkit-touch-callout:none}
+#opus-zero canvas{display:block;width:100%;height:100%}
+#opus-zero .bottom{bottom:4%}
+#opus-zero strong{font:500 18px Arial;letter-spacing:-.06em}
+#opus-zero .dot{display:inline-block;background:var(--fire);width:8px;height:8px;border-radius:50%;margin-right:7px}
+#opus-zero .name{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%) rotate(-14deg);pointer-events:none;text-align:center;font:italic min(7.5vw,10.95svh)/1 'Times New Roman',serif;letter-spacing:-.065em;white-space:nowrap;padding-right:.07em}
+#opus-zero .name small{display:block;font:500 clamp(8px,min(1.05vw,1.53svh),18px)/1 Arial,sans-serif;letter-spacing:.44em;padding-left:.44em;margin-bottom:.48em}
+#opus-zero .name span,#encore h2 span{color:var(--fire,#ff592c)}
+#opus-zero .cue{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap;letter-spacing:.12em;pointer-events:none}
+#opus-zero .cue span{color:var(--fire);margin-right:8px}
+@media(max-width:570px){#opus-zero .cue{bottom:15%}#opus-zero .top{top:2%}#opus-zero .bottom{bottom:1%}}
+</style>
+<button class="stage" aria-label="Hold to gather the keys, then release. You can also use the space bar."><canvas role="img" aria-label="倾斜的黑白钢琴星环与橙色星尘"></canvas></button>
+<div class="name"><small>WELCOME TO</small> my universe<span>.</span></div>
+<div id="about" class="signature" inert>
+<small>University of Toronto · Economics · Mathematics · Computer Science</small>
+<h1>Clarie <i>Wei</i></h1>
+<p>A mind in many movements.</p>
+<nav><a href="#mind">Research</a><a href="#hands">Visualization</a><a href="#soul">Music</a><a href="#path">About</a><a href="cv.pdf" target="_blank">CV ↗</a></nav>
+</div>
+<div class="cue"><span>●</span><b style="font-weight:400">Hold to gather · Release to ignite</b></div>
+<script src="opening-sound.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('opus-zero'),q=s=>root.querySelector(s),c=q('canvas'),g=c.getContext('2d'),stage=q('.stage'),title=q('.name'),cue=q('b'),opts={fire:'#ff592c',tilt:-22};
+let W,H,R,held=false,start=0,release=0,pending=false,mx=0,my=0,seed=321;
+const rand=()=>((seed=seed*16807%2147483647)/2147483647),tau=2*Math.PI,cos=Math.cos,sin=Math.sin,cl=x=>Math.max(0,Math.min(1,x)),smooth=x=>cl(x)**2*(3-2*cl(x)),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dust=Array.from({length:1650},(_,i)=>[rand()*tau,.48+rand()**2*1.25,rand()-.5,rand(),rand(),i%6]);
+const cloud=window.opusCloud={positions:new Float32Array(dust.length*2),dust,blend:0};
+const keys=[];
+for(let i=0;i<52;i++){
+ keys.push([i,false,rand(),rand()]);
+ if(![1,4].includes(i%7)&&i<51)keys.push([i+.5,true,rand(),rand()])
+}
+function resize(){W=c.clientWidth;H=c.clientHeight;let d=Math.min(2,devicePixelRatio);c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);R=Math.min(W*.456,H*.667)}
+new ResizeObserver(resize).observe(stage);resize();
+const signature=q('.signature'),prompt=q('.cue');
+const fx=openingSound();
+let previous=0,travel=0;
+function reset(){
+ fx.stop();
+ held=pending=false;release=0;cue.textContent='Hold to gather · Release to ignite';
+ stage.setAttribute('aria-label','Hold to gather the keys, then release. You can also use the space bar.');
+ root.classList.remove('unfolded')
+}
+
+document.addEventListener('click',e=>{if(e.target.closest('a[href="#prelude"]'))reset()});
+function down(){
+ if(held||pending||release||scrollY>2)return;
+ held=true;start=performance.now();release=0;fx.gather(start);cue.textContent='Release to ignite'}
+function up(){if(!held)return;held=false;pending=true;release=Math.max(start+850,performance.now())+95;fx.ignite(release)}
+stage.onpointercancel=()=>{if(!held)return;fx.stop();held=false;cue.textContent="Hold to gather · Release to ignite"};stage.onpointerdown=e=>{if(e.button!==0||scrollY>2||release)return;stage.setPointerCapture(e.pointerId);down()};stage.onlostpointercapture=stage.onpointerup=up;
+stage.onpointermove=e=>{let b=c.getBoundingClientRect();mx=(e.clientX-b.left)/W-.5;my=(e.clientY-b.top)/H-.5};
+stage.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(release&&!pending){document.getElementById('mind').scrollIntoView();return}if(!e.repeat)down()}};stage.onkeyup=stage.onblur=up;
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body&&!release&&scrollY<2&&!document.querySelector('dialog').open){e.preventDefault();if(!e.repeat)down()}});
+window.addEventListener('keyup',e=>{if(e.code==='Space')up()});
+stage.onclick=e=>{if(e.detail===0&&!held&&!pending){down();up()}};
+function frame(t){
+ requestAnimationFrame(frame);if(!W)return;if(scrollY>1.8*H){travel=1.8;return}
+ let u=release?(t-release)/1000:-1;if(u>=0&&pending){pending=false;root.classList.add('unfolded');stage.setAttribute('aria-label','Explore chapters');cue.textContent='Scroll to explore ↓'}
+ const elapsed=Math.min(64,t-previous);previous=t;
+ travel+=(scrollY/H-travel)*(reduce?1:1-Math.exp(-elapsed/85));
+ const scrollReveal=smooth(travel/.43),exit=smooth((travel-.45)/.78);
+ const reveal=u>=0?Math.max(smooth((u-.55)/2.15),scrollReveal*smooth(u/.72)):release||held?0:scrollReveal;
+ const open=u>=0?Math.max(smooth((u-.26)/1.55),scrollReveal*smooth(u/.58)):reveal;
+ const alpha=reveal*(1-exit);
+ root.style.setProperty('--leaving',smooth((travel-.45)/.36));
+ root.style.setProperty('--drift',travel*-.12*H+'px');
+ signature.style.opacity=alpha;
+ signature.style.transform='translate(-50%,-50%) translateY('+(reduce?0:22*(1-reveal)-exit*H*.09)+'px) scale('+(reduce?1:.91+reveal*.09+exit*.1)+')';
+ signature.style.filter=alpha>0&&reveal<.999&&!reduce?'blur('+(1-reveal)*14+'px)':'none';
+ if(signature.inert!==(alpha<.55))signature.inert=alpha<.55;
+ prompt.style.opacity=(release?reveal:1-scrollReveal)*(1-exit);
+ root.style.opacity=1-smooth((travel-.83)/.7);
+ 
+ let a=held||pending?smooth((t-start)/850):0,b=u>=0?1-Math.exp(-u*8):1,k=u>=0?Math.sin(Math.min(1,u/2.35)*Math.PI)**.65:0;
+ if(reduce){a*=.08;k=0;b=1;mx=my=0}
+ let scale=(1-a)*b,spin=reduce?0:t*.000066+a*1.7+(u>=0?1.7*(1-smooth(u/2.35)):0),flat=.485+my*.12;
+ title.style.opacity=(u>=0?0:scale*(1-open));
+ const spread=reduce?0:open;
+ spin+=spread*.5;
+ 
+ g.fillStyle='#06070b';g.fillRect(0,0,W,H);g.save();g.translate(W/2,H*.495);g.rotate(opts.tilt*Math.PI/180+mx*.1);g.scale(1+exit*.55,1+exit*.55);
+ function glow(r,color){let p=g.createRadialGradient(0,0,0,0,0,r);p.addColorStop(0,color);p.addColorStop(1,'transparent');g.fillStyle=p;g.fillRect(-r,-r,2*r,2*r)}
+ glow(R*1.34,'#35456185');if(a||u>=0)glow(R*(.25+a*.18+b*.84),opts.fire+Math.round(210*(a+1-b)).toString(16).padStart(2,'0'));
+ const handoff=smooth((travel-.48)/.26),matrix=g.getTransform(),ratio=W/c.width;
+ cloud.blend=handoff;
+ let index=0;
+ for(let [j,r,z,v,l,id] of dust){
+ let angle=j+spin*(.5+v),rad=R*(r*scale+k*(.4+2.7*l)+spread*(.15+l*.38)),x=cos(angle)*rad,y=sin(angle)*rad*flat+z*R*(id===0?2.4:.22)*scale+z*k*R*2;
+ cloud.positions[index++]=(matrix.a*x+matrix.c*y+matrix.e)*ratio;
+ cloud.positions[index++]=(matrix.b*x+matrix.d*y+matrix.f)*ratio;
+ g.globalAlpha=(.18+.8*v)*(1-handoff);g.fillStyle=id===1?opts.fire:'#d8e5ff';let size=.35+v*v*1.25;g.fillRect(x,y,size,size);
+ if(k>.01&&id<3){g.strokeStyle=g.fillStyle;g.lineWidth=.6;g.beginPath();g.moveTo(x,y);g.lineTo(x*(1-k*.19),y*(1-k*.19));g.stroke()}
+ }
+ g.globalAlpha=1-open*.65;
+ for(let r of [.49,1.12,1.145]){g.strokeStyle='#aec7ff40';g.lineWidth=.6;g.beginPath();g.ellipse(0,0,R*r*scale*(1+.75*spread),R*r*flat*scale*(1+.75*spread),0,0,tau);g.stroke()}
+ if(u>=0&&u<1){g.globalAlpha=1-u;g.strokeStyle=opts.fire;g.beginPath();g.arc(0,0,R*2.5*(1-(1-u)**3),0,tau);g.stroke();g.globalAlpha=1}
+ const parts=keys.map(([i,black,v,l])=>{let j=i*tau/52+spin+k*(v-.5)*3;return {i,black,v,l,j,depth:sin(j)+k*l*2+(black?.2:0)}}).sort((x,y)=>x.depth-y.depth);
+ for(let {i,black,v,l,j} of parts){
+ g.globalAlpha=1-open*(.55+.42*v);
+ let r=R*scale*(1-.72*spread)*(1+.045*sin(j*3+spin)),h=black?.029:.055,inner=black?.575:.58,outer=black?.824:1,dx=R*k*cos(j)*(.2+v*1.45),dy=R*k*(sin(j)*v+(l-.5)*1.9)-r*((black?.054:0)+.048*sin(j*3+spin)+.017*cos(j*7));
+ const radius=R*(1.04+v*.52)*spread;
+ dx+=radius*cos(j);dy+=radius*sin(j)*.82;
+ j+=spread*(v-.5)*4;
+ function pt(d,w,z=0){return [dx+r*d*cos(j+w),dy+r*(d*sin(j+w)*flat+z)]}
+ let A=pt(inner,-h),B=pt(inner,h),C=pt(outer,h),D=pt(outer,-h),th=black?.052:.047;
+ function face(col,...points){g.fillStyle=col;g.beginPath();points.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.fill()}
+ face('#41485b',A,D,pt(outer,-h,th),pt(inner,-h,th));face('#252c40',B,C,pt(outer,h,th),pt(inner,h,th));
+ if(sin(j)>0)face(black?'#10121c':'#848da2',D,C,pt(outer,h,th),pt(outer,-h,th));
+ else face('#464f66',A,B,pt(inner,h,th),pt(inner,-h,th));
+ let grad=g.createLinearGradient(...A,...D);grad.addColorStop(0,black?'#363c4e':'#636f89');grad.addColorStop(.47,black?'#080a10':'#c1cce0');grad.addColorStop(1,black?'#171c28':'#fffdf4');
+ face(i===23?opts.fire:grad,A,B,C,D)
+ }
+ g.globalAlpha=1;
+ if(a>.7||b<.3){glow(35,opts.fire);g.fillStyle='#fff5cf';g.beginPath();g.arc(0,0,3,0,tau);g.fill()}
+ g.restore()
+}
+requestAnimationFrame(frame);
+if(globalThis.Tweak){const tw=new Tweak({container:root,onChange:()=>root.style.setProperty('--fire',opts.fire)});tw.addColorPicker(opts,'fire',{label:'引爆色'});tw.addSlider(opts,'tilt',{label:'轨道倾角',min:-32,max:0,unit:'°'})}
+})();
+</script>
+</div>
+
+</div>
+<canvas id="continuum" aria-hidden="true"></canvas>
+<div class="chapters">
+<div class="rail"><a href="#prelude"><i class="dot"></i>Clarie Wei</a><button id="indexButton">INDEX　＋</button></div>
+<section id="mind" class="page">
+<small>Movement · 01</small>
+<h2>The<br> <i>Mind</i></h2>
+<div class="columns"><p>I have a habit of turning the things I love into questions.</p>
+<div><h3>What keeps a climber coming back?</h3>I surveyed more than 100 active climbers in China and built a switching-cost model to study how climbing habits shape a gym’s ability to raise prices. If prices rose by 25%, would they stay, switch gyms or stop climbing?<br><a href="climbing.pdf" target="_blank" rel="noopener">Read the paper ↗</a></div></div>
+<article><small>Investment research</small><h3>Broadridge Financial Solutions</h3><div>I co-wrote an investment report on Broadridge Financial Solutions and pitched our recommendation to hold the stock. Both our cash flow model and a comparison with eight peers put the stock’s value just below its market price.<br><a href="broadridge.pdf" target="_blank" rel="noopener">Read the report ↗</a></div></article>
+<article><small>Ongoing research</small><h3>AI &amp; learning flow</h3><div>When students turn to AI mid-problem, what happens to their train of thought? I’m studying when they ask for help, which steps they skip and how they pick up where they left off. I want to help students decide when to ask AI for a hint and when to keep working on their own.</div></article>
+</section>
+<section id="hands" class="page">
+<small>Movement · 02</small>
+<h2>The<br> <i>Hands</i></h2>
+<div class="columns work-copy">
+<div><small>Work in progress</small><h3>CANSTOREnergy</h3>
+<nav aria-label="Explore the visualizations"><a href="https://clariewww.github.io/research-snowflake/light.html" target="_blank" rel="noopener">Snowflake ↗</a><a href="canstore/dandelion.html" target="_blank" rel="noopener">Dandelion ↗</a></nav></div>
+<div><p>I use data visualization to make complex research accessible to the public. CANSTOREnergy, one of Canada’s largest interdisciplinary research projects, brings together researchers from 11 universities across Canada, combining engineering, economics and public policy to rethink energy storage. I came up with two interactive visualizations that trace three years of progress and show how teams collaborated across disciplines.</p></div>
+</div>
+</section>
+<section id="soul" class="page">
+<small>Movement · 03</small>
+<h2>The<br> <i>Soul</i></h2>
+<div class="music-intro">
+<p>Music is part of my everyday life. It’s how I say the things I can’t quite put into words.</p>
+<div>I play piano, bass and guitar, and I spent years playing in a band. I love writing across styles, and I’m always surprised by where a piece begins.</div>
+</div>
+<div class="deck">
+<button id="vinyl" aria-label="Play record"><span class="record"><span id="side"></span></span><span class="arm"></span></button>
+<div class="collection">
+<div class="transport"><button id="prev" aria-label="Previous record">←</button><span id="count"></span><button id="next" aria-label="Next record">→</button></div>
+<div aria-live="polite"><small id="genre"></small><h3 id="piece"></h3><div id="description"></div></div>
+<audio preload="none"></audio>
+<button type="button" id="playback"><span aria-hidden="true"></span><span id="action">Play</span></button>
+<div id="audio-error" role="status"></div>
+</div></div>
+</section>
+<section id="path" class="page">
+<small>Movement · 04</small>
+<h2>The<br> <i>Path</i></h2>
+<div class="path-story">
+<p class="thought">I study how people make decisions and turn data into <i>tools they can use.</i></p>
+<div class="story-copy">
+<p>I’m curious about the choices people make, especially the ones I don’t understand at first. I like finding out what someone knew, what mattered to them, and which options they actually had. Often, by the time I’ve heard their side, I’m wondering whether I’d have done exactly the same thing.</p>
+<p>That curiosity is what drew me to economics. I love that I can take a hunch about how people behave, test it against data and occasionally have to rethink the whole thing.</p>
+<p>I also love making things. Music is the most personal way I do that. In my research, it comes through in how much time I’ll spend on a visualization, trying to make it easy for someone to follow their own curiosity without needing me there to explain it.</p>
+<p>I’m looking for work where I can use data to help shape decisions that affect people’s everyday lives. I’d love to be in the room when a team is torn between two good options. That’s when I start wondering, “What could we learn that would change our minds?”</p>
+<a href="cv.pdf" target="_blank" rel="noopener">View my CV ↗</a>
+</div></div>
+</section>
+<section id="encore" class="page">
+<small>Encore</small>
+<h2>Now you’re<br><i>part of it<span>.</span></i></h2>
+<a href="mailto:weiclarie@gmail.com">weiclarie@gmail.com ↗</a>
+<a href="mailto:clarie.wei@mail.utoronto.ca">clarie.wei@mail.utoronto.ca ↗</a>
+<a href="#prelude">Back to the keys ↑</a></section>
+</div></main>
+<dialog><button id="close">Close ×</button><small>Clarie Wei</small><a href="#prelude">Piano</a><a href="#mind">Research</a><a href="#hands">Visualization</a><a href="#soul">Music</a><a href="#path">About</a><a href="#encore">Contact</a><a href="cv.pdf" target="_blank">CV ↗</a></dialog>
+<script>
+const panel=document.querySelector('dialog')
+document.querySelector("#indexButton").onclick=()=>panel.showModal()
+panel.onclick=e=>{if(e.target!==panel)panel.close()}
+</script>
+<script src="records.js"></script>
+<script src="movements.js"></script></body></html>

@@ -25,7 +25,7 @@
 <small>University of Toronto · Economics · Mathematics · Computer Science</small>
 <h1>Clarie <i>Wei</i></h1>
 <p>A mind in many movements.</p>
-<nav><a href="#mind">Research</a><a href="#hands">Visualization</a><a href="#soul">Music</a><a href="#path">About</a></nav>
+<nav><a href="#mind">Research</a><a href="#hands">Visualization</a><a href="#soul">Music</a><a href="#path">About</a><button class="cv" type="button" disabled>CV ↗</button></nav>
 </div>
 <div class="cue"><span>●</span><b style="font-weight:400">Hold to gather · Release to ignite</b></div>
 <script src="opening-sound.js"></script>
@@ -44,34 +44,127 @@ for(let i=0;i<52;i++){
 function resize(){W=c.clientWidth;H=c.clientHeight;let d=Math.min(2,devicePixelRatio);c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);R=Math.min(W*.456,H*.667)}
 new ResizeObserver(resize).observe(stage);resize();
 const signature=q('.signature'),prompt=q('.cue');
-const fx=openingSound();
-let previous=0,travel=0;
-function reset(){
- fx.stop();
- held=pending=false;release=0;cue.textContent='Hold to gather · Release to ignite';
- stage.setAttribute('aria-label','Hold to gather the keys, then release. You can also use the space bar.');
- root.classList.remove('unfolded')
+const fx=openingSound()
+const total=3.645,impact=.945,runway=reduce?.43:1.23
+const springs=keys.map(()=>({x:0,y:0,vx:0,vy:0}))
+const pointer={x:0,y:0,weight:0,inside:false,speed:0,last:0}
+const glyphs=[]
+for(const node of [q('h1'),q('h1 i')]){
+ const text=node.firstChild
+ const letters=Array.from(text.data.trim(),letter=>{
+  const span=document.createElement('span')
+  span.className='glyph';span.textContent=letter
+  glyphs.push(span);return span
+ })
+ text.replaceWith(...letters,text.data.endsWith(' ')?' ':'')
 }
-
-document.addEventListener('click',e=>{if(e.target.closest('a[href="#prelude"]'))reset()});
+q('h1').setAttribute('aria-label','Clarie Wei')
+let previous=0,travel=0,position=0,writing=null,phase=0,lastNote=-1,unfolded=false
+function reset(){
+ held=pending=false;release=0;writing=null;fx.stop()
+}
+document.addEventListener('click',e=>{if(e.target.closest('a[href="#prelude"]'))reset()})
 function down(){
- if(held||pending||release||scrollY>2)return;
- held=true;start=performance.now();release=0;fx.gather(start);cue.textContent='Release to ignite'}
-function up(){if(!held)return;held=false;pending=true;release=Math.max(start+850,performance.now())+95;fx.ignite(release)}
-stage.onpointercancel=()=>{if(!held)return;fx.stop();held=false;cue.textContent="Hold to gather · Release to ignite"};stage.onpointerdown=e=>{if(e.button!==0||scrollY>2||release)return;stage.setPointerCapture(e.pointerId);down()};stage.onlostpointercapture=stage.onpointerup=up;
-stage.onpointermove=e=>{let b=c.getBoundingClientRect();mx=(e.clientX-b.left)/W-.5;my=(e.clientY-b.top)/H-.5};
-stage.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(release&&!pending){document.getElementById('mind').scrollIntoView();return}if(!e.repeat)down()}};stage.onkeyup=stage.onblur=up;
-window.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target===document.body&&!release&&scrollY<2&&!document.querySelector('dialog').open){e.preventDefault();if(!e.repeat)down()}});
-window.addEventListener('keyup',e=>{if(e.code==='Space')up()});
-stage.onclick=e=>{if(e.detail===0&&!held&&!pending){down();up()}};
+ fx.unlock()
+ if(held||pending||scrollY>1)return
+ held=true;start=performance.now()
+}
+function up(){
+ if(!held)return
+ held=false;pending=true;writing=0
+ release=Math.max(start+850,performance.now())+95
+}
+stage.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return
+ lastNote=-1;pointer.downX=e.clientX;pointer.downY=e.clientY
+ point(e);stage.setPointerCapture(e.pointerId);down()
+}
+stage.onpointerup=e=>{if(e.pointerType!=='mouse')pointer.inside=false;up()}
+stage.onlostpointercapture=up
+stage.onpointercancel=()=>{pointer.inside=false;if(held)reset()}
+function point(e){
+ if(reduce||!e.isPrimary)return
+ const now=performance.now(),dt=now-pointer.last
+ if(pointer.inside&&dt>0&&dt<120)
+  pointer.speed=Math.min(4,Math.hypot(pointer.x-e.clientX,pointer.y-e.clientY)/dt)
+ pointer.moved=true;pointer.x=e.clientX;pointer.y=e.clientY;pointer.last=now;pointer.inside=true
+}
+stage.onpointermove=e=>{
+ point(e)
+ if(held&&stage.hasPointerCapture(e.pointerId)&&performance.now()-start<390&&
+    Math.hypot(e.clientX-pointer.downX,e.clientY-pointer.downY)>10){
+  held=false;position=0;fx.follow(0,0)
+ }
+}
+stage.onpointerleave=()=>{pointer.inside=false;pointer.speed=0}
+addEventListener('keydown',e=>{
+ if(![' ','Enter'].includes(e.key)||!(e.target===stage||e.target===document.body&&e.code==='Space')||scrollY>H*runway+1||document.querySelector('dialog').open)return
+ e.preventDefault()
+ if(e.repeat)return
+ if(position>=total-.01)document.getElementById('mind').scrollIntoView()
+ else if(scrollY<=1)down()
+ else if(!pending){
+  fx.unlock();pending=true;writing=scrollY
+  start=performance.now()-position*1000;release=start+945
+ }
+})
+addEventListener('keyup',e=>{if([' ','Enter'].includes(e.key))up()})
+addEventListener('blur',()=>{pointer.inside=false;if(held)reset()})
+stage.onclick=e=>{if(e.detail===0&&!held&&!pending&&scrollY<=1){down();up()}}
 function frame(t){
- requestAnimationFrame(frame);if(!W)return;if(scrollY>1.8*H){travel=1.8;return}
- let u=release?(t-release)/1000:-1;if(u>=0&&pending){pending=false;root.classList.add('unfolded');stage.setAttribute('aria-label','Explore chapters');cue.textContent='Scroll to explore ↓'}
- const elapsed=Math.min(64,t-previous);previous=t;
- travel+=(scrollY/H-travel)*(reduce?1:1-Math.exp(-elapsed/85));
- const scrollReveal=smooth(travel/.43),exit=smooth((travel-.45)/.78);
- const reveal=u>=0?Math.max(smooth((u-.55)/2.15),scrollReveal*smooth(u/.72)):release||held?0:scrollReveal;
- const open=u>=0?Math.max(smooth((u-.26)/1.55),scrollReveal*smooth(u/.58)):reveal;
+ requestAnimationFrame(frame)
+ if(!W)return
+ const elapsed=Math.max(1,Math.min(80,t-previous));previous=t
+ const length=Math.round(H*runway),old=position
+ // Yield immediately to native scrolling, including a scrollbar drag or a touch flick.
+ if((pending&&Math.abs(scrollY-writing)>1)||(held&&scrollY>1))reset()
+ if(scrollY>length+1.6*H){
+  if(travel<1.8)fx.stop()
+  travel=2;position=total;return
+ }
+ const automatic=pending||held
+ if(automatic){
+  position=held||t<release-95?Math.min(.85,Math.max(0,(t-start)/1000)):cl((t-release+945)/3645)*total
+  if(pending){
+   writing=Math.round(position/total*length)
+   scrollTo({top:writing,behavior:'instant'})
+   if(position>=total){pending=false;release=0}
+  }
+ }else{
+  const target=cl(scrollY/length)*total
+  position+= (target-position)*(reduce?1:1-Math.exp(-elapsed/48))
+  if(Math.abs(target-position)<.002)position=target
+ }
+ const beyond=Math.max(0,scrollY-length)/H
+ travel+=(beyond+.45*position/total-travel)*(reduce?1:1-Math.exp(-elapsed/80))
+ if(!beyond&&Math.abs(travel-.45*position/total)<.001)travel=.45*position/total
+ const u=position-impact,exit=smooth((travel-.45)/.78)
+ if(beyond>.025)fx.stop()
+ else fx.follow(position,automatic&&position!==old?1:(position-old)*1000/elapsed)
+ if(!position&&!automatic&&!reduce)phase+=elapsed*.000066
+ const reveal=smooth((u-.55)/2.15),open=smooth((u-.26)/1.55)
+ if(unfolded!==(position>0)){
+  unfolded=position>0
+  root.classList.toggle('unfolded',unfolded)
+  stage.setAttribute('aria-label',unfolded?'Explore chapters':'Hold to gather the keys, then release. You can also use the space bar.')
+ }
+ const label=held?'Release to ignite':position?'Scroll to explore ↓':'Hold to gather · Release to ignite'
+ if(cue.textContent!==label)cue.textContent=label
+ const approach=1-Math.exp(-elapsed/95)
+ pointer.weight+=((pointer.inside&&!reduce&&!beyond?1:0)-pointer.weight)*approach
+ pointer.speed*=Math.exp(-elapsed/95)
+ const pull=pointer.weight<.003?0:pointer.weight>.997?1:pointer.weight
+ mx+=((pointer.x/W-.5)*pull*(1-smooth(position/.68))-mx)*approach
+ my+=((pointer.y/H-.5)*pull*(1-smooth(position/.68))-my)*approach
+ if(Math.abs(mx)<.0001)mx=0
+ if(Math.abs(my)<.0001)my=0
+ const name=q('h1'),cx=W/2,cy=H*.49
+ if(reveal>0)for(const el of glyphs){
+  const dx=pointer.x-(cx-name.offsetWidth/2+el.offsetLeft+el.offsetWidth/2)
+  const dy=pointer.y-(cy-signature.offsetHeight/2+name.offsetTop+name.offsetHeight/2)
+  const w=pull*reveal*Math.exp(-(dx*dx+dy*dy)/(R*R*.1))
+  el.style.transform='translate('+dx*w*.24+'px,'+dy*w*.31+'px) rotate('+(-dx*w*.05)+'deg)'
+ }
  const alpha=reveal*(1-exit);
  root.style.setProperty('--leaving',smooth((travel-.45)/.36));
  root.style.setProperty('--drift',travel*-.12*H+'px');
@@ -79,12 +172,12 @@ function frame(t){
  signature.style.transform='translate(-50%,-50%) translateY('+(reduce?0:22*(1-reveal)-exit*H*.09)+'px) scale('+(reduce?1:.91+reveal*.09+exit*.1)+')';
  signature.style.filter=alpha>0&&reveal<.999&&!reduce?'blur('+(1-reveal)*14+'px)':'none';
  if(signature.inert!==(alpha<.55))signature.inert=alpha<.55;
- prompt.style.opacity=(release?reveal:1-scrollReveal)*(1-exit);
+ prompt.style.opacity=(held?1:position?reveal:1)*(1-exit);
  root.style.opacity=1-smooth((travel-.83)/.7);
  
- let a=held||pending?smooth((t-start)/850):0,b=u>=0?1-Math.exp(-u*8):1,k=u>=0?Math.sin(Math.min(1,u/2.35)*Math.PI)**.65:0;
+ let a=u<0?smooth(position/.85):0,b=u>=0?1-Math.exp(-u*8):1,k=u>=0?Math.sin(Math.min(1,u/2.35)*Math.PI)**.65:0;
  if(reduce){a*=.08;k=0;b=1;mx=my=0}
- let scale=(1-a)*b,spin=reduce?0:t*.000066+a*1.7+(u>=0?1.7*(1-smooth(u/2.35)):0),flat=.485+my*.12;
+ let scale=(1-a)*b,spin=reduce?0:phase+a*1.7+(u>=0?1.7*(1-smooth(u/2.35)):0),flat=.485+my*.12;
  title.style.opacity=(u>=0?0:scale*(1-open));
  const spread=reduce?0:open;
  spin+=spread*.5;
@@ -94,24 +187,67 @@ function frame(t){
  glow(R*1.34,'#35456185');if(a||u>=0)glow(R*(.25+a*.18+b*.84),opts.fire+Math.round(210*(a+1-b)).toString(16).padStart(2,'0'));
  const handoff=smooth((travel-.48)/.26),matrix=g.getTransform(),ratio=W/c.width;
  cloud.blend=handoff;
+ const inverse=matrix.inverse(),px=(inverse.a*pointer.x+inverse.c*pointer.y)/ratio+inverse.e,py=(inverse.b*pointer.x+inverse.d*pointer.y)/ratio+inverse.f
+ const reach=Math.min(270,Math.max(106,R*.58)),range=reach*reach
+ const field=pull*(1-handoff)*(1-a*.75)
+ if(field){
+  g.save();g.translate(px,py);g.globalAlpha=field*.38
+  glow(reach*.62,'#ff713c72')
+  g.restore()
+ }
+ let nearest=Infinity,keyHit=-1
+
  let index=0;
  for(let [j,r,z,v,l,id] of dust){
  let angle=j+spin*(.5+v),rad=R*(r*scale+k*(.4+2.7*l)+spread*(.15+l*.38)),x=cos(angle)*rad,y=sin(angle)*rad*flat+z*R*(id===0?2.4:.22)*scale+z*k*R*2;
+ const vx=px-x,vy=py-y,dist=vx*vx+vy*vy
+ if(dist<range){
+  const force=field*(1-dist/range)**2
+  const turn=force*(1.25+v*2.5),shrink=1-force*.72
+  x=px-shrink*(vx*cos(turn)-vy*sin(turn))
+  y=py-shrink*(vy*cos(turn)+vx*sin(turn))
+ }
  cloud.positions[index++]=(matrix.a*x+matrix.c*y+matrix.e)*ratio;
  cloud.positions[index++]=(matrix.b*x+matrix.d*y+matrix.f)*ratio;
- g.globalAlpha=(.18+.8*v)*(1-handoff);g.fillStyle=id===1?opts.fire:'#d8e5ff';let size=.35+v*v*1.25;g.fillRect(x,y,size,size);
+ const heat=field*Math.max(0,1-dist/range)
+ g.globalAlpha=Math.min(1,.18+.8*v+heat*.65)*(1-handoff);g.fillStyle=id===1?opts.fire:heat>.48?'#ffe1be':'#d8e5ff';let size=.35+v*v*1.25+heat*.85;g.fillRect(x,y,size,size);
  if(k>.01&&id<3){g.strokeStyle=g.fillStyle;g.lineWidth=.6;g.beginPath();g.moveTo(x,y);g.lineTo(x*(1-k*.19),y*(1-k*.19));g.stroke()}
  }
  g.globalAlpha=1-open*.65;
- for(let r of [.49,1.12,1.145]){g.strokeStyle='#aec7ff40';g.lineWidth=.6;g.beginPath();g.ellipse(0,0,R*r*scale*(1+.75*spread),R*r*flat*scale*(1+.75*spread),0,0,tau);g.stroke()}
+ for(const radius of [.49,1.12,1.145]){
+  const r=R*radius*scale*(1+.75*spread)
+  g.strokeStyle='#aec7ff40';g.lineWidth=.6;g.beginPath()
+  if(!pull)g.ellipse(0,0,r,r*flat,0,0,tau)
+  else for(let i=0;i<=256;i++){
+   const angle=i*tau/256,x=r*cos(angle),y=r*flat*sin(angle)
+   const dx=px-x,dy=py-y,w=field*.69*Math.max(0,1-(dx*dx+dy*dy)/range)**3
+   g.lineTo(x+dx*w,y+dy*w)
+  }
+  g.stroke()
+ }
  if(u>=0&&u<1){g.globalAlpha=1-u;g.strokeStyle=opts.fire;g.beginPath();g.arc(0,0,R*2.5*(1-(1-u)**3),0,tau);g.stroke();g.globalAlpha=1}
- const parts=keys.map(([i,black,v,l])=>{let j=i*tau/52+spin+k*(v-.5)*3;return {i,black,v,l,j,depth:sin(j)+k*l*2+(black?.2:0)}}).sort((x,y)=>x.depth-y.depth);
- for(let {i,black,v,l,j} of parts){
+ const parts=keys.map(([i,black,v,l],slot)=>{let j=i*tau/52+spin+k*(v-.5)*3;return {i,black,v,l,j,slot,depth:sin(j)+k*l*2+(black?.2:0)}}).sort((x,y)=>x.depth-y.depth);
+ for(let {i,black,v,l,j,slot} of parts){
  g.globalAlpha=1-open*(.55+.42*v);
  let r=R*scale*(1-.72*spread)*(1+.045*sin(j*3+spin)),h=black?.029:.055,inner=black?.575:.58,outer=black?.824:1,dx=R*k*cos(j)*(.2+v*1.45),dy=R*k*(sin(j)*v+(l-.5)*1.9)-r*((black?.054:0)+.048*sin(j*3+spin)+.017*cos(j*7));
  const radius=R*(1.04+v*.52)*spread;
  dx+=radius*cos(j);dy+=radius*sin(j)*.82;
  j+=spread*(v-.5)*4;
+ const vx=px-(dx+r*.79*cos(j)),vy=py-(dy+r*.79*sin(j)*flat)
+ const dist=vx*vx+vy*vy,weight=field*Math.max(0,1-dist/range)**3
+ // Spring offsets are independent of the reversible trajectory.
+ const spring=springs[slot],lift=weight**2*Math.min(56,R*.13)
+ const tx=weight*vx*(.24+.53*spread)+lift*.32
+ const ty=weight*vy*(.24+.53*spread)-lift
+ for(let left=elapsed;left>0;left-=8){
+  const dt=Math.min(8,left)/1000
+  spring.vx+=(1100*(tx-spring.x)-42*spring.vx)*dt
+  spring.vy+=(1100*(ty-spring.y)-42*spring.vy)*dt
+  spring.x+=spring.vx*dt;spring.y+=spring.vy*dt
+ }
+ dx+=spring.x;dy+=spring.y
+ j+=weight*.16*spread
+ if(dist<nearest){nearest=dist;keyHit=i}
  function pt(d,w,z=0){return [dx+r*d*cos(j+w),dy+r*(d*sin(j+w)*flat+z)]}
  let A=pt(inner,-h),B=pt(inner,h),C=pt(outer,h),D=pt(outer,-h),th=black?.052:.047;
  function face(col,...points){g.fillStyle=col;g.beginPath();points.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.fill()}
@@ -120,8 +256,39 @@ function frame(t){
  else face('#464f66',A,B,pt(inner,h,th),pt(inner,-h,th));
  let grad=g.createLinearGradient(...A,...D);grad.addColorStop(0,black?'#363c4e':'#636f89');grad.addColorStop(.47,black?'#080a10':'#c1cce0');grad.addColorStop(1,black?'#171c28':'#fffdf4');
  face(i===23?opts.fire:grad,A,B,C,D)
+ if(weight>.005){
+  g.save();g.globalAlpha*=weight*.84;g.strokeStyle=opts.fire;g.shadowColor=opts.fire;g.shadowBlur=10;g.lineWidth=1.8
+  g.beginPath();g.moveTo(...D);g.lineTo(...C);g.stroke();g.restore()
+ }
  }
  g.globalAlpha=1;
+ if((pointer.moved||t-pointer.last<65)&&pointer.inside&&!beyond&&!pending&&nearest<(R*.21)**2&&keyHit!==lastNote&&position<.35){
+  const step=Math.round(keyHit*2)
+  if(fx.note(step,Math.min(1,.54+pointer.speed*.38),pointer.x/W-.5))lastNote=keyHit
+ }
+ pointer.moved=false
+ if(nearest>(R*.23)**2)lastNote=-1
+ // Narrow ribbons of luminous dust mark the centre even in empty space.
+ if(field>.005){
+  g.save();g.translate(px,py);g.rotate(-.16);g.scale(1,.62)
+  const orbit=reach*.25
+  g.globalAlpha=field
+  glow(orbit*1.15,'#070819eb')
+  glow(orbit*.52,'#03040bff')
+  g.strokeStyle='#ff782c';g.lineWidth=1.6
+  g.beginPath();g.ellipse(0,0,orbit*.4,orbit*.4,0,0,tau);g.stroke()
+  g.globalCompositeOperation='lighter'
+  for(let n=0;n<106;n++){
+   const [angle,,z,v,l,id]=dust[n]
+   const radius=orbit*(.27+l*l*1.42)
+   const arc=angle+(position>0?position*2+Math.min(800,Math.max(0,t-pointer.last))*.003:t*.002)*(2.1-l*1.5)
+   g.globalAlpha=field*(.35+v*.65)*(1-l*.5)
+   g.strokeStyle=id<3?'#ff793f':'#ffe3c7'
+   g.lineWidth=.65+v*.98
+   g.beginPath();g.arc(0,z*orbit*.15,radius,arc,arc+.036+.24*(1-l)**2+pointer.speed*.035);g.stroke()
+  }
+  g.restore()
+ }
  if(a>.7||b<.3){glow(35,opts.fire);g.fillStyle='#fff5cf';g.beginPath();g.arc(0,0,3,0,tau);g.fill()}
  g.restore()
 }
@@ -179,6 +346,7 @@ if(globalThis.Tweak){const tw=new Tweak({container:root,onChange:()=>root.style.
 <p>That curiosity is what drew me to economics. I love that I can take a hunch about how people behave, test it against data and occasionally have to rethink the whole thing.</p>
 <p>I also love making things. Music is the most personal way I do that. In my research, it comes through in how much time I’ll spend on a visualization, trying to make it easy for someone to follow their own curiosity without needing me there to explain it.</p>
 <p>I’m looking for work where I can use data to help shape decisions that affect people’s everyday lives. I’d love to be in the room when a team is torn between two good options. That’s when I start wondering, “What could we learn that would change our minds?”</p>
+<button class="cv" type="button" disabled>View my CV ↗</button>
 </div></div>
 </section>
 <section id="encore" class="page">
@@ -188,11 +356,11 @@ if(globalThis.Tweak){const tw=new Tweak({container:root,onChange:()=>root.style.
 <a href="mailto:clarie.wei@mail.utoronto.ca">clarie.wei@mail.utoronto.ca ↗</a>
 <a href="#prelude">Back to the keys ↑</a></section>
 </div></main>
-<dialog><button id="close">Close ×</button><small>Clarie Wei</small><a href="#prelude">Piano</a><a href="#mind">Research</a><a href="#hands">Visualization</a><a href="#soul">Music</a><a href="#path">About</a><a href="#encore">Contact</a></dialog>
+<dialog><button id="close">Close ×</button><small>Clarie Wei</small><a href="#prelude">Piano</a><a href="#mind">Research</a><a href="#hands">Visualization</a><a href="#soul">Music</a><a href="#path">About</a><a href="#encore">Contact</a><button class="cv" type="button" disabled>CV ↗</button></dialog>
 <script>
 const panel=document.querySelector('dialog')
 document.querySelector("#indexButton").onclick=()=>panel.showModal()
-panel.onclick=e=>{if(e.target!==panel)panel.close()}
+panel.onclick=e=>{if(e.target!==panel&&!e.target.closest('.cv'))panel.close()}
 </script>
 <script src="records.js"></script>
 <script src="movements.js"></script></body></html>

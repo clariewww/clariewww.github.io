@@ -34,7 +34,7 @@ const coords=new Float32Array(N*2)
 const particles=cloud.dust.map(([a,r,z,v,l,id],i)=>({
  index:2*((i*3371)%N),phase:a,depth:z,strength:v,delay:l,hot:id===1
 }))
-let W,H,mobile,dpr,chapters,first,dirty=true
+let runwayEnd,W,H,mobile,dpr,chapters,first,dirty=true
 function measure(){
  W=canvas.clientWidth;H=canvas.clientHeight;mobile=W<=760;dpr=min(2,devicePixelRatio)
  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){
@@ -49,6 +49,7 @@ function measure(){
  return {top,bottom,x:i===4||mobile?W*.5:W*.744,y,width}
  })
  first=chapters[0].top
+ runwayEnd=document.querySelector(".opening").offsetHeight-document.querySelector("#opus-zero").offsetHeight
  dirty=false
 }
 const watch=new ResizeObserver(()=>dirty=true)
@@ -62,7 +63,7 @@ function glow(x,y,r,color){
 // The camera follows the title, travels through the interlude and lands on the next title.
 function shot(y){
  if(y<first){
- const p=clamp((y-H*.6)/(first-H*.6)),s=ease((p-.33)/.67)
+ const p=clamp((y-runwayEnd)/(first-runwayEnd)),s=ease((p-.33)/.67)
  const dest=chapters[0]
  return {from:0,to:0,p:0,gather:p,x:mix(W*.5,dest.x,s),y:mix(H*.48,dest.y,s)+H*.08*sin(p*PI),width:mix(min(W*1.1,H*1.48),dest.width,s),light:1}
  }
@@ -203,8 +204,8 @@ function paint(t){
  if(animate||dirty)wave(quiet?0:music.currentTime)
  musicFrame=t
  if(dirty)measure()
- if(current<H*.45){
-  if(last>=H*.45)g.clearRect(0,0,W,H)
+ if(current<runwayEnd-H*.15){
+  if(last>=runwayEnd-H*.15)g.clearRect(0,0,W,H)
   last=current;return
  }
  last=current
